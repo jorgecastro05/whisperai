@@ -99,7 +99,7 @@ uv pip install "RealtimeSTT[sherpa-onnx]"
     'beam_size_realtime': 1,
     'no_log_file': True,
     'initial_prompt_realtime': load_file(PROMPT_FILE),
-    'silero_use_onnx': True,
+    'silero_backend': 'official_onnx',
     'faster_whisper_vad_filter': False,
     'initial_prompt': load_file(PROMPT_FILE),
     # if cpu_threads/num_workers above aren't recognized by your installed version:
@@ -136,7 +136,7 @@ uv pip install "RealtimeSTT[sherpa-onnx]"
         # 'realtime_batch_size': 0,        
         'no_log_file': True,
         'initial_prompt_realtime': load_file(PROMPT_FILE),
-        'silero_use_onnx': True,
+        'silero_backend': 'official_onnx',
         'faster_whisper_vad_filter': False,
         'initial_prompt': load_file(PROMPT_FILE)
     }

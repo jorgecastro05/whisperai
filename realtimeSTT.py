@@ -40,6 +40,22 @@ def suppress_alsa_errors():
 #Uncomment for debug alsa errors
 suppress_alsa_errors()
 
+# Pre-trust the silero-vad repo in torch hub's trusted_list. RealtimeSTT's
+# legacy torch-hub fallback calls torch.hub.load() without trust_repo=True,
+# which prompts interactively ("Do you trust this repository (y/N)?") and
+# crashes with "EOF when reading a line" when run non-interactively.
+try:
+    import torch
+    _trusted = os.path.join(torch.hub.get_dir(), "trusted_list")
+    os.makedirs(os.path.dirname(_trusted), exist_ok=True)
+    if not os.path.exists(_trusted) or "snakers4_silero-vad" not in open(
+        _trusted
+    ).read():
+        with open(_trusted, "a") as f:
+            f.write("snakers4_silero-vad\n")
+except Exception:
+    pass  # torch not installed or hub dir unavailable; VAD uses pip package anyway
+
 from RealtimeSTT import AudioToTextRecorder
 from RealtimeSTT.transcription_engines.base import BaseTranscriptionEngine
 import time
@@ -282,7 +298,11 @@ if __name__ == '__main__':
     'silero_deactivity_detection': True,
     'early_transcription_on_silence': 0,
     'no_log_file': True,
-    'silero_use_onnx': True,
+    # 'official_onnx' loads the VAD from the installed silero-vad package
+    # instead of the legacy torch-hub path, which prompts interactively for
+    # repo trust and crashes ("EOF when reading a line") when run
+    # non-interactively.
+    'silero_backend': 'official_onnx',
      }
 
     # Start recorder in background thread
@@ -293,6 +313,13 @@ if __name__ == '__main__':
         start_server()
     except KeyboardInterrupt:
         shutdown_handler()
+    except SystemExit:
+        raise
+    except Exception as e:
+        print(f"Server error: {e}", flush=True)
+        shutdown_handler()
+        recorder_thread.join(timeout=2)
+        raise
     finally:
         shutdown_handler()
         recorder_thread.join(timeout=2)
